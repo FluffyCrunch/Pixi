@@ -5,6 +5,7 @@ import {
   Container3D, Sprite3D, SpriteBillboardType, Plane, Point3D, TextureTransform,
 } from 'pixi3d/pixi7';
 import { loadGlb } from './glb-loader.js';
+import { fileUrl } from './pack.js';
 import {
   MAP_COLS, MAP_ROWS, MAP_LAYOUT, TILE, PATHS, RIVER_COLS, isWater, isBridge,
   TOWER_TYPES, ENEMY_TYPES, WAVES, BASE_HP, START_GOLD, LEVEL_DMG_MULT, RANGE_MULT, TRAP_DEF, DIFFICULTIES, TOWER_BRANCHES,
@@ -228,7 +229,7 @@ const traps = [];
 const trapBuilt = new Set();
 const trapPlaceableSet = new Set();
 
-const BASE = '/models3d/';
+const BASE = import.meta.env.BASE_URL + 'models3d/';
 const assets = {};
 async function loadTemplate(name) {
   if (assets[name]) return assets[name];
@@ -1110,7 +1111,9 @@ const spawner = {
   },
 };
 
+const cardIconUrl = {};
 async function build() {
+  await Promise.all(['weapon-turret', 'weapon-cannon', 'tower-crystals'].map(async (n) => { cardIconUrl[n] = await fileUrl(`assets/kenney/${n}.png`); }));
   await Promise.all([
     'tile', 'tile-dirt', 'tile-spawn', 'detail-rocks', 'detail-rocks-large', 'tile-tree', 'tile-crystal',
     'tower-square-bottom-a', 'tower-square-middle-a', 'tower-square-top-a', 'tower-square-roof-a',
@@ -1584,11 +1587,14 @@ app.ticker.add(() => {
 
 window.__voidrush = {
   app, camera, state, spawner, towers, enemies, tick, isBuildable,
+  screenOf: (c, r) => { const p = camera.worldToScreen(gx(c), tileTop, gz(r)); return { x: p.x, y: p.y }; },
   place: (type, c, r) => { if (isBuildable(c, r)) { towers.push(new Tower(type, c, r)); built.add(`${c},${r}`); } },
 };
 
 let hud = {};
-const isMobile = window.matchMedia('(max-width: 640px)').matches;
+// the compact layout is for narrow phones AND for short screens (a 960x540 player frame, a phone held sideways), where the full-size
+// panels would cover most of the map and leave almost no tile to click
+const isMobile = window.matchMedia('(max-width: 640px), (max-height: 600px)').matches;
 function placementTipSeen() {
   try { return localStorage.getItem('vr_tip_seen') === '1'; } catch { return false; }
 }
@@ -1796,7 +1802,7 @@ html, body { -webkit-user-select: none; -moz-user-select: none; user-select: non
           <circle cx="32" cy="17" r="9.5" fill="none" stroke="#c084fc" stroke-width="1.6" opacity=".75"/>
           <path d="M30 8 L25 19 L30.5 19 L27 30 L39 15 L32 15 Z" fill="#fff" opacity=".95"/>
         </svg>`
-      : `<div class="vr-card-icon"><img src="/assets/kenney/${CARD_IMG[type]}.png" style="object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));"></div>`;
+      : `<div class="vr-card-icon"><img src="${cardIconUrl[CARD_IMG[type]]}" style="object-fit:contain;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));"></div>`;
     card.innerHTML =
       icon +
       `<div class="vr-card-name" style="color:${hex};">${def.name.toUpperCase()}</div>` +
@@ -1902,7 +1908,7 @@ html, body { -webkit-user-select: none; -moz-user-select: none; user-select: non
 
   const infoGap = isMobile ? 'clamp(3px,1vw,5px)' : 'clamp(6px,1.8vw,10px)';
   const infoPad = isMobile ? 'clamp(6px,2vw,10px) clamp(3px,1vw,6px)' : 'clamp(12px,3.5vw,20px) clamp(14px,5vw,34px)';
-  hud.info = el('div', `position:relative;display:${isMobile ? 'none' : 'flex'};flex-direction:column;align-items:center;gap:${infoGap};padding:${infoPad};border-radius:clamp(12px,3.5vw,20px);background:linear-gradient(160deg, rgba(32,25,16,.97), rgba(10,8,5,.98));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid #8b6914;min-width:${isMobile ? 'min(260px,80vw)' : 'min(320px,86vw)'};box-sizing:border-box;box-shadow:0 16px 44px rgba(0,0,0,.55);opacity:0;transform:translateY(10px) scale(.96);pointer-events:none;transition:opacity .2s ease, transform .2s ease, border-color .2s ease, box-shadow .2s ease;`);
+  hud.info = el('div', `${isMobile ? 'position:fixed;top:56px;right:8px;z-index:12;max-width:46vw;' : 'position:relative;'}display:${isMobile ? 'none' : 'flex'};flex-direction:column;align-items:center;gap:${infoGap};padding:${infoPad};border-radius:clamp(12px,3.5vw,20px);background:linear-gradient(160deg, rgba(32,25,16,.97), rgba(10,8,5,.98));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid #8b6914;min-width:${isMobile ? 'min(260px,80vw)' : 'min(320px,86vw)'};box-sizing:border-box;box-shadow:0 16px 44px rgba(0,0,0,.55);opacity:0;transform:translateY(10px) scale(.96);pointer-events:none;transition:opacity .2s ease, transform .2s ease, border-color .2s ease, box-shadow .2s ease;`);
   hud.infoName = el('div', `font-size:${isMobile ? 'clamp(14px,4vw,20px)' : 'clamp(17px,5vw,27px)'};font-weight:900;letter-spacing:.5px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);text-align:center;`, 'TOWER');
   hud.infoAccent = el('div', `width:clamp(40px,10vw,64px);height:3px;border-radius:2px;background:#fff;opacity:.85;`);
   hud.infoStats = el('div', `display:flex;gap:clamp(4px,1.5vw,8px);flex-wrap:wrap;justify-content:center;font-size:clamp(11px,3vw,15px);font-weight:900;color:#e7ecf3;`, '');
@@ -1944,7 +1950,7 @@ html, body { -webkit-user-select: none; -moz-user-select: none; user-select: non
   hud.branchBBtn.onclick = () => { if (sellTarget && sellTarget.upgrade('b')) showInfo(sellTarget.def, sellTarget); };
   branchRow.append(hud.branchABtn, hud.branchBBtn);
   hud.info.append(hud.closeBtn, hud.infoName, hud.infoAccent, hud.infoStats, row, upRow, branchRow);
-  if (isMobile) { topWrap.appendChild(hud.info); topWrap.appendChild(hud.hint); }
+  if (isMobile) { document.body.appendChild(hud.info); topWrap.appendChild(hud.hint); }
   else { sidePanel.appendChild(hud.info); document.body.appendChild(sidePanel); }
 
   window.addEventListener('keydown', e => { if (e.key === 'Escape') { selectType(null); hideInfo(); } });

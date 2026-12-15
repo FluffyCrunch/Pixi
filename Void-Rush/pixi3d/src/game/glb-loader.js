@@ -4,9 +4,10 @@ import { glTFAsset } from 'pixi3d/pixi7';
 const JSON_CHUNK = 0x4e4f534a;
 const BIN_CHUNK = 0x004e4942;
 
+import { fileBytes } from './pack.js';
+
 export async function loadGlb(url) {
-  const res = await fetch(url);
-  const buf = await res.arrayBuffer();
+  const buf = await fileBytes(url);
   const dv = new DataView(buf);
 
   let offset = 12;
@@ -35,7 +36,7 @@ export async function loadGlb(url) {
       images[i] = PIXI.Texture.from(bitmap);
     } else if (img.uri) {
       const src = img.uri.startsWith('data:') ? img.uri : base + img.uri;
-      images[i] = await PIXI.Assets.load(src);
+      images[i] = PIXI.Texture.from(await createImageBitmap(new Blob([await fileBytes(src)])));
     }
   }
 
