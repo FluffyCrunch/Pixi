@@ -1594,7 +1594,13 @@ window.__voidrush = {
 let hud = {};
 // the compact layout is for narrow phones AND for short screens (a 960x540 player frame, a phone held sideways), where the full-size
 // panels would cover most of the map and leave almost no tile to click
-const isMobile = window.matchMedia('(max-width: 640px), (max-height: 600px)').matches;
+// (the frame can change size while playing, e.g. the player's Full screen button, so this is kept up to date; see layoutHUD)
+const compactQuery = window.matchMedia('(max-width: 640px), (max-height: 600px)');
+let isMobile = compactQuery.matches;
+// --u is the unit all HUD sizes are built from: 1% of the width, held back on short frames so a wide but low window gets small panels
+const unitStyle = document.createElement('style');
+unitStyle.textContent = ':root { --u: min(1vw, .62vh); }';
+document.head.appendChild(unitStyle);
 function placementTipSeen() {
   try { return localStorage.getItem('vr_tip_seen') === '1'; } catch { return false; }
 }
@@ -1618,25 +1624,27 @@ function buildIntro() {
 .vr-scroll::-webkit-scrollbar { width: 0; height: 0; }
 .vr-scroll { scrollbar-width: none; }
 .vr-featgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
-@media (max-width: 480px) { .vr-featgrid { grid-template-columns: repeat(2, 1fr); } }`;
+@media (max-width: 480px) { .vr-featgrid { grid-template-columns: repeat(2, 1fr); } }
+/* the intro is often taller than the frame, so the start button stays in view while it scrolls */
+.vr-go { position: sticky; bottom: 0; box-shadow: 0 0 0 6px rgba(20,16,10,.97), 0 -10px 24px 8px rgba(20,16,10,.9); }`;
   document.head.appendChild(scrollStyle);
   const overlay = el('div', `position:fixed;inset:0;background:rgba(5,8,16,.72);display:flex;align-items:center;justify-content:center;z-index:30;${font}`);
-  const panel = el('div', `max-width:600px;width:92%;max-height:85vh;overflow-y:auto;overflow-x:hidden;background:rgba(20,16,10,.97);border:3px solid #8b6914;border-radius:20px;padding:clamp(16px,5vw,28px) clamp(14px,5vw,32px);color:#fff;box-shadow:0 10px 40px rgba(0,0,0,.5);`);
+  const panel = el('div', `max-width:600px;width:92%;max-height:85vh;overflow-y:auto;overflow-x:hidden;background:rgba(20,16,10,.97);border:3px solid #8b6914;border-radius:20px;padding:clamp(16px,5*var(--u),28px) clamp(14px,5*var(--u),32px);color:#fff;box-shadow:0 10px 40px rgba(0,0,0,.5);`);
   panel.className = 'vr-scroll';
-  const fc = (icon, title, text, accent) => `<div style="background:rgba(255,255,255,.05);border:1px solid ${accent}44;border-top:3px solid ${accent};border-radius:12px;padding:clamp(6px,2vw,10px) clamp(4px,1.5vw,8px);text-align:center;min-width:0;">
-      <div style="font-size:clamp(17px,5vw,22px);">${icon}</div>
-      <div style="font-size:clamp(10px,2.6vw,12px);font-weight:900;color:${accent};margin-top:4px;letter-spacing:.3px;">${title}</div>
-      <div style="font-size:clamp(9px,2.3vw,10.5px);font-weight:600;color:#cdd5df;margin-top:3px;line-height:1.3;">${text}</div>
+  const fc = (icon, title, text, accent) => `<div style="background:rgba(255,255,255,.05);border:1px solid ${accent}44;border-top:3px solid ${accent};border-radius:12px;padding:clamp(6px,2*var(--u),10px) clamp(4px,1.5*var(--u),8px);text-align:center;min-width:0;">
+      <div style="font-size:clamp(17px,5*var(--u),22px);">${icon}</div>
+      <div style="font-size:clamp(10px,2.6*var(--u),12px);font-weight:900;color:${accent};margin-top:4px;letter-spacing:.3px;">${title}</div>
+      <div style="font-size:clamp(9px,2.3*var(--u),10.5px);font-weight:600;color:#cdd5df;margin-top:3px;line-height:1.3;">${text}</div>
     </div>`;
   panel.innerHTML = `
-    <div style="font-size:clamp(24px,7vw,34px);font-weight:900;color:#fcd34d;text-align:center;">🛰 VOID RUSH</div>
-    <div style="font-size:clamp(12px,3.5vw,16px);font-weight:700;color:#cdd5df;text-align:center;margin-top:6px;">Defend your castle from alien invaders.</div>
+    <div style="font-size:clamp(24px,7*var(--u),34px);font-weight:900;color:#fcd34d;text-align:center;">🛰 VOID RUSH</div>
+    <div style="font-size:clamp(12px,3.5*var(--u),16px);font-weight:700;color:#cdd5df;text-align:center;margin-top:6px;">Defend your castle from alien invaders.</div>
     <div style="height:1px;background:#8b6914;margin:16px 0;opacity:.5;"></div>
-    <div style="font-size:clamp(11.5px,3.2vw,14px);font-weight:700;color:#e8e8e8;line-height:1.6;text-align:center;">
+    <div style="font-size:clamp(11.5px,3.2*var(--u),14px);font-weight:700;color:#e8e8e8;line-height:1.6;text-align:center;">
       🏰 Enemies march from the caves to your castle. 🛒 Place towers on highlighted tiles to auto-fire at them.
       🪙 Earn gold from kills — ❤️ don't let enemies reach your castle. ▶ Click <b style="color:#fcd34d;">START WAVE</b> when ready.
     </div>
-    <div style="font-size:clamp(11px,3vw,13px);font-weight:900;color:#ffe9a8;text-align:center;margin-top:18px;letter-spacing:.5px;">FEATURES</div>
+    <div style="font-size:clamp(11px,3*var(--u),13px);font-weight:900;color:#ffe9a8;text-align:center;margin-top:18px;letter-spacing:.5px;">FEATURES</div>
     <div class="vr-featgrid">
       ${fc('⬆', 'UPGRADE', 'Level 1→2→3, pick a branch at 3', '#c084fc')}
       ${fc('⚡', 'POWER-UPS', 'Overcharge or Power Shot, one wave', '#7dd3fc')}
@@ -1650,9 +1658,9 @@ function buildIntro() {
     </div>
   `;
   const diffSection = el('div', '');
-  const diffLabel = el('div', `font-size:clamp(11px,3vw,14px);font-weight:900;color:#ffe9a8;text-align:center;margin-top:18px;letter-spacing:.5px;`, 'DIFFICULTY');
+  const diffLabel = el('div', `font-size:clamp(11px,3*var(--u),14px);font-weight:900;color:#ffe9a8;text-align:center;margin-top:18px;letter-spacing:.5px;`, 'DIFFICULTY');
   diffSection.appendChild(diffLabel);
-  const diffRow = el('div', `display:flex;gap:clamp(5px,1.5vw,10px);justify-content:center;margin-top:8px;`);
+  const diffRow = el('div', `display:flex;gap:clamp(5px,1.5*var(--u),10px);justify-content:center;margin-top:8px;`);
   const diffBtns = {};
   const styleDiff = (key) => {
     for (const [k, b] of Object.entries(diffBtns)) {
@@ -1664,27 +1672,28 @@ function buildIntro() {
   };
   for (const key of Object.keys(DIFFICULTIES)) {
     const d = DIFFICULTIES[key];
-    const b = el('button', `flex:1;min-width:0;padding:clamp(6px,2vw,10px) clamp(3px,1.5vw,6px);border-radius:12px;background:#171208;border:2px solid #8b6914;color:#fff3d6;font-size:clamp(11px,3vw,15px);font-weight:900;cursor:pointer;${font}`);
-    b.innerHTML = `<div>${d.name.toUpperCase()}</div><div style="font-size:clamp(8.5px,2.3vw,11px);font-weight:700;color:#cdd5df;margin-top:3px;">${d.blurb}</div>`;
+    const b = el('button', `flex:1;min-width:0;padding:clamp(6px,2*var(--u),10px) clamp(3px,1.5*var(--u),6px);border-radius:12px;background:#171208;border:2px solid #8b6914;color:#fff3d6;font-size:clamp(11px,3*var(--u),15px);font-weight:900;cursor:pointer;${font}`);
+    b.innerHTML = `<div>${d.name.toUpperCase()}</div><div style="font-size:clamp(8.5px,2.3*var(--u),11px);font-weight:700;color:#cdd5df;margin-top:3px;">${d.blurb}</div>`;
     b.onclick = () => { difficulty = d; styleDiff(key); };
     diffBtns[key] = b; diffRow.appendChild(b);
   }
   styleDiff('normal');
   diffSection.appendChild(diffRow);
   panel.appendChild(diffSection);
-  const lockedMsg = el('div', `font-size:clamp(10.5px,2.8vw,13px);font-weight:700;color:#cdd5df;text-align:center;margin-top:18px;display:none;`, '🔒 Difficulty is locked once a run is in progress — start a new run to change it.');
+  const lockedMsg = el('div', `font-size:clamp(10.5px,2.8*var(--u),13px);font-weight:700;color:#cdd5df;text-align:center;margin-top:18px;display:none;`, '🔒 Difficulty is locked once a run is in progress — start a new run to change it.');
   panel.appendChild(lockedMsg);
   const canPickDifficulty = () => state.wave === 0 && state.phase === 'place' && towers.length === 0 && trapBuilt.size === 0;
-  const btn = el('button', `display:block;margin:22px auto 0;padding:clamp(10px,3vw,14px) clamp(22px,7vw,34px);border-radius:12px;background:#b45309;border:3px solid #fcd34d;color:#fff3d6;font-size:clamp(15px,4.5vw,20px);font-weight:900;cursor:pointer;${font}`, "LET'S GO");
+  const btn = el('button', `display:block;margin:22px auto 0;padding:clamp(10px,3*var(--u),14px) clamp(22px,7*var(--u),34px);border-radius:12px;background:#b45309;border:3px solid #fcd34d;color:#fff3d6;font-size:clamp(15px,4.5*var(--u),20px);font-weight:900;cursor:pointer;${font}`, "LET'S GO");
   btn.onclick = () => {
     if (canPickDifficulty()) { state.gold = Math.round(START_GOLD * difficulty.goldMult); updateHUD(); }
     overlay.style.display = 'none'; ensureAudio(); music.start();
   };
+  btn.className = 'vr-go';
   panel.appendChild(btn);
   overlay.appendChild(panel);
   document.body.appendChild(overlay);
 
-  const help = el('button', `position:fixed;top:clamp(8px,2vw,14px);right:clamp(8px,2vw,14px);width:clamp(38px,9vw,52px);height:clamp(38px,9vw,52px);border-radius:50%;background:rgba(26,42,74,.92);border:3px solid #60a5fa;color:#fff;font-size:clamp(17px,4.5vw,24px);font-weight:900;cursor:pointer;z-index:29;${font}`, '?');
+  const help = el('button', `position:fixed;top:clamp(8px,2*var(--u),14px);right:clamp(8px,2*var(--u),14px);width:clamp(38px,9*var(--u),52px);height:clamp(38px,9*var(--u),52px);border-radius:50%;background:rgba(26,42,74,.92);border:3px solid #60a5fa;color:#fff;font-size:clamp(17px,4.5*var(--u),24px);font-weight:900;cursor:pointer;z-index:29;${font}`, '?');
   help.onclick = () => {
     const started = state.phase !== 'over' && !canPickDifficulty();
     diffSection.style.display = started ? 'none' : '';
@@ -1722,22 +1731,36 @@ html, body { -webkit-user-select: none; -moz-user-select: none; user-select: non
 }
 .vr-shop::-webkit-scrollbar { height: 0; }
 .vr-shop { scrollbar-width: none; }
-.vr-shopbox { position: fixed; z-index: 10; background: rgba(15,12,8,.55); border: 2px solid rgba(139,105,20,.5); border-radius: 20px; padding: 6px; max-width: min(750px, calc(100vw - clamp(220px, 48vw, 380px))); }
-.vr-card { box-sizing: border-box; flex: none; width: clamp(72px,20vw,132px); height: clamp(98px,26vw,172px); border-radius: clamp(10px,3vw,16px); background: #171208; border: clamp(2px,.6vw,3px) solid #8b6914; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(3px,1vw,6px); padding: clamp(5px,1.5vw,10px) clamp(4px,1.2vw,8px); transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
-.vr-card-icon { width: clamp(34px,9vw,64px); height: clamp(34px,9vw,64px); display: flex; align-items: center; justify-content: center; }
-.vr-card-icon img, .vr-card-icon svg { width: clamp(46px,12vw,88px); height: clamp(46px,12vw,88px); }
-.vr-card svg { width: clamp(34px,9vw,64px); height: clamp(34px,9vw,64px); }
-.vr-card-name { font-size: clamp(9.5px,2.6vw,16px); font-weight: 900; line-height: 1.15; }
-.vr-card-cost { font-size: clamp(11px,3vw,19px); font-weight: 900; line-height: 1.15; }
+.vr-shopbox { position: fixed; z-index: 10; background: rgba(15,12,8,.55); border: 2px solid rgba(139,105,20,.5); border-radius: 20px; padding: 6px; max-width: min(750px, calc(100vw - clamp(220px,48*var(--u),380px))); }
+.vr-card { box-sizing: border-box; flex: none; width: clamp(72px,20*var(--u),132px); height: clamp(98px,26*var(--u),172px); border-radius: clamp(10px,3*var(--u),16px); background: #171208; border: clamp(2px,.6*var(--u),3px) solid #8b6914; color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(3px,1*var(--u),6px); padding: clamp(5px,1.5*var(--u),10px) clamp(4px,1.2*var(--u),8px); transition: transform .15s ease, box-shadow .15s ease, background .15s ease; }
+.vr-card-icon { width: clamp(34px,9*var(--u),64px); height: clamp(34px,9*var(--u),64px); display: flex; align-items: center; justify-content: center; }
+.vr-card-icon img, .vr-card-icon svg { width: clamp(46px,12*var(--u),88px); height: clamp(46px,12*var(--u),88px); }
+.vr-card svg { width: clamp(34px,9*var(--u),64px); height: clamp(34px,9*var(--u),64px); }
+.vr-card-name { font-size: clamp(9.5px,2.6*var(--u),16px); font-weight: 900; line-height: 1.15; }
+.vr-card-cost { font-size: clamp(11px,3*var(--u),19px); font-weight: 900; line-height: 1.15; }
+@media (max-height: 600px) and (orientation: landscape) {
+  .vr-shopbox { padding: 4px; border-radius: 14px; }
+  .vr-shop { padding: 7px 3px 3px 3px !important; }
+  .vr-card { width: 68px; height: 74px; gap: 1px; padding: 3px 2px; }
+  .vr-card-icon, .vr-card svg { width: 30px; height: 30px; }
+  .vr-card-icon img { width: 38px; height: 38px; }
+  .vr-card-name { font-size: 10.5px; }
+  .vr-card-cost { font-size: 12px; }
+  .vr-newenemy { max-width: 230px !important; line-height: 1.25; }
+  .vr-start { bottom: 46px !important; } /* clear of the Blazium player's own "Report a bug" chip in this corner */
+}
+@media (max-height: 400px) and (orientation: landscape) {
+  .vr-info { top: 6px !important; right: 54px !important; } /* beside the ? button, to stay above the shop */
+}
 @media (max-width: 640px) {
-  .vr-banner { top: auto !important; bottom: clamp(14px,4vw,34px) !important; left: auto !important; right: clamp(10px,3vw,24px) !important; transform: none !important; max-width: min(72vw, 320px) !important; font-size: clamp(12px,3.6vw,16px) !important; padding: clamp(8px,2.2vw,12px) clamp(10px,3vw,18px) !important; }
+  .vr-banner { top: auto !important; bottom: clamp(14px,4*var(--u),34px) !important; left: auto !important; right: clamp(10px,3*var(--u),24px) !important; transform: none !important; max-width: min(72vw, 320px) !important; font-size: clamp(12px,3.6*var(--u),16px) !important; padding: clamp(8px,2.2*var(--u),12px) clamp(10px,3*var(--u),18px) !important; }
 }`;
   document.head.appendChild(styleTag);
 
   const font = 'font-family:"Baloo 2","Arial Black",Arial,sans-serif;text-shadow:0 2px 4px rgba(0,0,0,.5);letter-spacing:.3px;';
-  const topWrap = el('div', `position:fixed;top:clamp(6px,2vw,14px);left:clamp(6px,2vw,14px);display:flex;flex-direction:column;align-items:flex-start;gap:clamp(5px,1.5vw,10px);z-index:10;max-width:${isMobile ? '92vw' : '60vw'};${font}`);
-  const bar = el('div', `display:flex;flex-wrap:wrap;gap:clamp(6px,2vw,14px);`);
-  const pill = (bg, brd) => `display:flex;align-items:center;gap:clamp(4px,1.5vw,10px);padding:clamp(6px,1.8vw,12px) clamp(8px,3vw,24px);border-radius:clamp(10px,3vw,16px);background:${bg};border:clamp(2px,.6vw,3px) solid ${brd};color:#fff;font-size:clamp(15px,4.5vw,30px);font-weight:900;white-space:nowrap;`;
+  const topWrap = el('div', `position:fixed;top:clamp(6px,2*var(--u),14px);left:clamp(6px,2*var(--u),14px);display:flex;flex-direction:column;align-items:flex-start;gap:clamp(5px,1.5*var(--u),10px);z-index:10;pointer-events:none;${font}`);
+  const bar = el('div', `display:flex;flex-wrap:wrap;gap:clamp(6px,2*var(--u),14px);`);
+  const pill = (bg, brd) => `display:flex;align-items:center;gap:clamp(4px,1.5*var(--u),10px);padding:clamp(6px,1.8*var(--u),12px) clamp(8px,3*var(--u),24px);border-radius:clamp(10px,3*var(--u),16px);background:${bg};border:clamp(2px,.6*var(--u),3px) solid ${brd};color:#fff;font-size:clamp(15px,4.5*var(--u),30px);font-weight:900;white-space:nowrap;`;
   hud.hp = el('div', pill('rgba(90,26,26,.92)', '#ef4444'));
   hud.hp.innerHTML = `<span id="hpHeart">❤️</span><span id="hpNum">${state.hp}</span>`;
   hud.hpHeart = hud.hp.querySelector('#hpHeart');
@@ -1747,25 +1770,26 @@ html, body { -webkit-user-select: none; -moz-user-select: none; user-select: non
   bar.append(hud.hp, hud.gold, hud.wave);
   topWrap.appendChild(bar);
 
-  hud.caveInfo = el('div', `padding:clamp(6px,1.8vw,10px) clamp(8px,3vw,20px);border-radius:14px;background:rgba(74,40,10,.92);border:clamp(2px,.6vw,3px) solid #ffb454;color:#ffe3b8;font-size:clamp(12px,3.4vw,18px);font-weight:900;max-width:min(420px,58vw);display:none;`, '');
+  hud.caveInfo = el('div', `padding:clamp(6px,1.8*var(--u),10px) clamp(8px,3*var(--u),20px);border-radius:14px;background:rgba(74,40,10,.92);border:clamp(2px,.6*var(--u),3px) solid #ffb454;color:#ffe3b8;font-size:clamp(12px,3.4*var(--u),18px);font-weight:900;max-width:min(420px,58vw);display:none;`, '');
   topWrap.appendChild(hud.caveInfo);
-  hud.newEnemyInfo = el('div', `padding:clamp(6px,1.8vw,10px) clamp(8px,3vw,20px);border-radius:14px;background:rgba(48,20,64,.92);border:clamp(2px,.6vw,3px) solid #c084fc;color:#f3e8ff;font-size:clamp(10.5px,2.8vw,14px);font-weight:700;max-width:min(340px,58vw);display:none;`, '');
+  hud.newEnemyInfo = el('div', `padding:clamp(6px,1.8*var(--u),10px) clamp(8px,3*var(--u),20px);border-radius:14px;background:rgba(48,20,64,.92);border:clamp(2px,.6*var(--u),3px) solid #c084fc;color:#f3e8ff;font-size:clamp(10.5px,2.8*var(--u),14px);font-weight:700;max-width:min(340px,58vw);display:none;`, '');
+  hud.newEnemyInfo.className = 'vr-newenemy';
   topWrap.appendChild(hud.newEnemyInfo);
   document.body.appendChild(topWrap);
 
-  hud.banner = el('div', `position:fixed;top:clamp(10px,3vw,20px);left:50%;transform:translateX(-50%);padding:clamp(8px,2.5vw,12px) clamp(14px,5vw,32px);border-radius:16px;background:rgba(20,16,10,.92);border:clamp(2px,.6vw,3px) solid #ef4444;color:#ffdada;font-size:clamp(16px,5vw,28px);font-weight:900;z-index:10;display:none;max-width:90vw;text-align:center;${font}`, '☠ Enemies Incoming!');
+  hud.banner = el('div', `position:fixed;top:clamp(10px,3*var(--u),20px);left:50%;transform:translateX(-50%);padding:clamp(8px,2.5*var(--u),12px) clamp(14px,5*var(--u),32px);border-radius:16px;background:rgba(20,16,10,.92);border:clamp(2px,.6*var(--u),3px) solid #ef4444;color:#ffdada;font-size:clamp(16px,5*var(--u),28px);font-weight:900;z-index:10;display:none;max-width:90vw;text-align:center;${font}`, '☠ Enemies Incoming!');
   hud.banner.className = 'vr-banner';
   document.body.appendChild(hud.banner);
 
   const CARD_IMG = { laser: 'weapon-turret', cannon: 'weapon-cannon', frost: 'tower-crystals' };
-  const shopBox = el('div', `bottom:clamp(6px,2vw,16px);left:clamp(6px,2vw,16px);${font}`);
+  const shopBox = el('div', `bottom:clamp(6px,2*var(--u),16px);left:clamp(6px,2*var(--u),16px);${font}`);
   shopBox.className = 'vr-shopbox';
   const shopHeader = el('div', `display:flex;justify-content:flex-end;padding:0 2px 2px 2px;`);
-  hud.shopToggle = el('button', `padding:2px clamp(8px,2.5vw,12px);border-radius:8px;background:#171208;border:2px solid #8b6914;color:#ffe9a8;font-size:clamp(9px,2.4vw,11px);font-weight:900;cursor:pointer;display:flex;align-items:center;gap:4px;line-height:1.6;${font}`, '▾ Hide');
+  hud.shopToggle = el('button', `padding:2px clamp(8px,2.5*var(--u),12px);border-radius:8px;background:#171208;border:2px solid #8b6914;color:#ffe9a8;font-size:clamp(9px,2.4*var(--u),11px);font-weight:900;cursor:pointer;display:flex;align-items:center;gap:4px;line-height:1.6;${font}`, '▾ Hide');
   hud.shopToggle.title = 'Collapse tower shop';
   shopHeader.appendChild(hud.shopToggle);
   shopBox.appendChild(shopHeader);
-  const shop = el('div', `display:flex;gap:clamp(4px,1.5vw,12px);overflow-x:auto;overflow-y:hidden;padding:14px 4px 8px 4px;${font}`);
+  const shop = el('div', `display:flex;gap:clamp(4px,1.5*var(--u),12px);overflow-x:auto;overflow-y:hidden;padding:14px 4px 8px 4px;${font}`);
   shop.className = 'vr-shop';
   const shopMini = el('div', `display:none;flex-wrap:nowrap;gap:6px;padding:2px 4px 8px 4px;overflow-x:auto;overflow-y:hidden;${font}`);
   shopMini.className = 'vr-shop';
@@ -1778,11 +1802,11 @@ html, body { -webkit-user-select: none; -moz-user-select: none; user-select: non
   };
   hud.cards = {};
   hud.miniCards = {};
-  const miniPill = (hex) => `flex:none;padding:5px clamp(8px,2.5vw,12px);border-radius:8px;background:#171208;border:2px solid ${hex};color:${hex};font-size:clamp(9px,2.4vw,11px);font-weight:900;cursor:pointer;white-space:nowrap;`;
+  const miniPill = (hex) => `flex:none;padding:5px clamp(8px,2.5*var(--u),12px);border-radius:8px;background:#171208;border:2px solid ${hex};color:${hex};font-size:clamp(9px,2.4*var(--u),11px);font-weight:900;cursor:pointer;white-space:nowrap;`;
   for (const type of Object.keys(TOWER_TYPES).sort((a, b) => TOWER_TYPES[a].cost - TOWER_TYPES[b].cost)) {
     const def = TOWER_TYPES[type];
     const hex = '#' + def.color.toString(16).padStart(6, '0');
-    const card = el('div', `border-top:clamp(4px,1.2vw,6px) solid ${hex};`);
+    const card = el('div', `border-top:clamp(4px,1.2*var(--u),6px) solid ${hex};`);
     card.className = 'vr-card';
     const icon = type === 'tesla'
       ? `<svg viewBox="0 0 64 64" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));">
@@ -1813,7 +1837,7 @@ html, body { -webkit-user-select: none; -moz-user-select: none; user-select: non
     mini.onclick = () => { hud.shopToggle.click(); selectType(type); };
     hud.miniCards[type] = mini; shopMini.appendChild(mini);
   }
-  const trapCard = el('div', `border-top:clamp(4px,1.2vw,6px) solid #ff8a5c;`);
+  const trapCard = el('div', `border-top:clamp(4px,1.2*var(--u),6px) solid #ff8a5c;`);
   trapCard.className = 'vr-card';
   trapCard.innerHTML =
     `<svg viewBox="0 0 64 64" style="filter:drop-shadow(0 2px 3px rgba(0,0,0,.5));">
@@ -1847,14 +1871,21 @@ html, body { -webkit-user-select: none; -moz-user-select: none; user-select: non
   hud.trapMini = trapMini; shopMini.appendChild(trapMini);
   shopBox.appendChild(shop);
   shopBox.appendChild(shopMini);
-  if (isMobile) {
+  {
     const swipeHint = el('div', `position:absolute;top:50%;right:6px;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.5);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900;pointer-events:none;z-index:2;animation:swipeHint 1.3s ease-in-out infinite;`, '›');
     shopBox.appendChild(swipeHint);
+    const updateSwipeHint = () => {
+      const more = !hud.shopCollapsed && shop.scrollLeft + shop.clientWidth < shop.scrollWidth - 8;
+      swipeHint.style.display = more ? 'flex' : 'none';
+    };
+    shop.addEventListener('scroll', updateSwipeHint, { passive: true });
+    new ResizeObserver(updateSwipeHint).observe(shop);
   }
   document.body.appendChild(shopBox);
 
-  hud.start = el('button', `position:fixed;bottom:clamp(14px,4vw,34px);right:clamp(10px,3vw,24px);padding:clamp(10px,3vw,20px) clamp(16px,5vw,38px);border-radius:clamp(10px,3vw,16px);background:#b45309;border:clamp(2px,.6vw,3px) solid #fcd34d;color:#fff3d6;font-size:clamp(15px,4.5vw,28px);font-weight:900;cursor:pointer;z-index:10;${font}`, 'START WAVE');
+  hud.start = el('button', `position:fixed;bottom:clamp(14px,4*var(--u),34px);right:clamp(10px,3*var(--u),24px);padding:clamp(10px,3*var(--u),20px) clamp(16px,5*var(--u),38px);border-radius:clamp(10px,3*var(--u),16px);background:#b45309;border:clamp(2px,.6*var(--u),3px) solid #fcd34d;color:#fff3d6;font-size:clamp(15px,4.5*var(--u),28px);font-weight:900;cursor:pointer;z-index:10;${font}`, 'START WAVE');
   hud.start.onclick = () => { ensureAudio(); if (state.phase === 'place' && state.wave < WAVES.length) { setBanner(true); sfx.wave(); spawner.start(); } };
+  hud.start.className = 'vr-start';
   document.body.appendChild(hud.start);
 
   const panBaseX = (MAP_COLS / 2) * T, panBaseZ = (MAP_ROWS / 2) * T;
@@ -1898,31 +1929,26 @@ html, body { -webkit-user-select: none; -moz-user-select: none; user-select: non
     if (e.touches.length < 2) touchPan.clear();
   });
 
-  const sidePanel = el('div', `position:fixed;top:clamp(78px,17vw,90px);right:clamp(6px,2vw,14px);display:flex;flex-direction:column;align-items:flex-end;gap:clamp(8px,2.5vw,16px);z-index:11;max-width:min(380px,94vw);${font}`);
+  const sidePanel = el('div', `position:fixed;top:clamp(78px,17*var(--u),90px);right:clamp(6px,2*var(--u),14px);display:flex;flex-direction:column;align-items:flex-end;gap:clamp(8px,2.5*var(--u),16px);z-index:11;max-width:min(380px,94vw);${font}`);
   sidePanel.className = 'vr-sidepanel';
 
-  hud.hint = isMobile
-    ? el('div', `padding:clamp(4px,1.2vw,7px) clamp(4px,1.5vw,8px);color:#bcd4ea;font-size:clamp(9.5px,2.4vw,12px);font-weight:700;display:none;text-align:left;`)
-    : el('div', `padding:clamp(8px,2.5vw,12px) clamp(12px,4vw,26px);border-radius:14px;background:rgba(20,30,50,.94);border:clamp(2px,.6vw,3px) solid #60a5fa;color:#dbeafe;font-size:clamp(13px,3.8vw,20px);font-weight:900;display:none;`);
-  if (!isMobile) sidePanel.appendChild(hud.hint);
-
-  const infoGap = isMobile ? 'clamp(3px,1vw,5px)' : 'clamp(6px,1.8vw,10px)';
-  const infoPad = isMobile ? 'clamp(6px,2vw,10px) clamp(3px,1vw,6px)' : 'clamp(12px,3.5vw,20px) clamp(14px,5vw,34px)';
-  hud.info = el('div', `${isMobile ? 'position:fixed;top:56px;right:8px;z-index:12;max-width:46vw;' : 'position:relative;'}display:${isMobile ? 'none' : 'flex'};flex-direction:column;align-items:center;gap:${infoGap};padding:${infoPad};border-radius:clamp(12px,3.5vw,20px);background:linear-gradient(160deg, rgba(32,25,16,.97), rgba(10,8,5,.98));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid #8b6914;min-width:${isMobile ? 'min(260px,80vw)' : 'min(320px,86vw)'};box-sizing:border-box;box-shadow:0 16px 44px rgba(0,0,0,.55);opacity:0;transform:translateY(10px) scale(.96);pointer-events:none;transition:opacity .2s ease, transform .2s ease, border-color .2s ease, box-shadow .2s ease;`);
-  hud.infoName = el('div', `font-size:${isMobile ? 'clamp(14px,4vw,20px)' : 'clamp(17px,5vw,27px)'};font-weight:900;letter-spacing:.5px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);text-align:center;`, 'TOWER');
-  hud.infoAccent = el('div', `width:clamp(40px,10vw,64px);height:3px;border-radius:2px;background:#fff;opacity:.85;`);
-  hud.infoStats = el('div', `display:flex;gap:clamp(4px,1.5vw,8px);flex-wrap:wrap;justify-content:center;font-size:clamp(11px,3vw,15px);font-weight:900;color:#e7ecf3;`, '');
-  const row = el('div', `display:flex;flex-wrap:wrap;gap:${isMobile ? 'clamp(3px,1vw,7px)' : 'clamp(6px,2vw,14px)'};align-items:center;justify-content:center;margin-top:${isMobile ? '1px' : '4px'};`);
-  hud.levelChip = el('div', `padding:clamp(5px,1.5vw,9px) clamp(8px,2.5vw,16px);border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(192,132,252,.4);font-size:clamp(11px,3vw,16px);font-weight:900;color:#e9d5ff;display:none;`, '');
-  hud.sellBtn = el('button', `padding:clamp(6px,2vw,11px) clamp(12px,4vw,22px);border-radius:12px;background:linear-gradient(160deg,#9a2b2b,#6b1616);border:2px solid #ef8a8a;color:#ffe1e1;font-size:clamp(12px,3.4vw,18px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);${font}`, 'SELL');
+  hud.hint = el('div', 'display:none;');
+  hud.info = el('div', `display:flex;flex-direction:column;align-items:center;border-radius:clamp(12px,3.5*var(--u),20px);background:linear-gradient(160deg, rgba(32,25,16,.97), rgba(10,8,5,.98));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:2px solid #8b6914;box-sizing:border-box;box-shadow:0 16px 44px rgba(0,0,0,.55);opacity:0;transform:translateY(10px) scale(.96);pointer-events:none;transition:opacity .2s ease, transform .2s ease, border-color .2s ease, box-shadow .2s ease;${font}`);
+  hud.info.className = 'vr-info';
+  hud.infoName = el('div', `font-weight:900;letter-spacing:.5px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6);text-align:center;`, 'TOWER');
+  hud.infoAccent = el('div', `width:clamp(40px,10*var(--u),64px);height:3px;border-radius:2px;background:#fff;opacity:.85;`);
+  hud.infoStats = el('div', `display:flex;gap:clamp(4px,1.5*var(--u),8px);flex-wrap:wrap;justify-content:center;font-size:clamp(11px,3*var(--u),15px);font-weight:900;color:#e7ecf3;`, '');
+  const row = el('div', `display:flex;flex-wrap:wrap;align-items:center;justify-content:center;`);
+  hud.levelChip = el('div', `padding:clamp(5px,1.5*var(--u),9px) clamp(8px,2.5*var(--u),16px);border-radius:10px;background:rgba(255,255,255,.06);border:1px solid rgba(192,132,252,.4);font-size:clamp(11px,3*var(--u),16px);font-weight:900;color:#e9d5ff;display:none;`, '');
+  hud.sellBtn = el('button', `padding:clamp(6px,2*var(--u),11px) clamp(12px,4*var(--u),22px);border-radius:12px;background:linear-gradient(160deg,#9a2b2b,#6b1616);border:2px solid #ef8a8a;color:#ffe1e1;font-size:clamp(12px,3.4*var(--u),18px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);${font}`, 'SELL');
   hud.sellBtn.onclick = () => sellTower();
-  hud.closeBtn = el('button', `position:absolute;top:clamp(6px,2vw,10px);right:clamp(6px,2vw,10px);width:clamp(26px,7vw,34px);height:clamp(26px,7vw,34px);border-radius:50%;background:linear-gradient(160deg,#3d3d3d,#222);border:2px solid #777;color:#eee;font-size:clamp(13px,3.6vw,18px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:0;${font}`, '✕');
+  hud.closeBtn = el('button', `position:absolute;top:clamp(6px,2*var(--u),10px);right:clamp(6px,2*var(--u),10px);width:clamp(26px,7*var(--u),34px);height:clamp(26px,7*var(--u),34px);border-radius:50%;background:linear-gradient(160deg,#3d3d3d,#222);border:2px solid #777;color:#eee;font-size:clamp(13px,3.6*var(--u),18px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:0;${font}`, '✕');
   hud.closeBtn.onclick = () => hideInfo();
   row.append(hud.levelChip, hud.sellBtn);
-  const upRow = el('div', `display:flex;flex-wrap:wrap;gap:${isMobile ? 'clamp(3px,1vw,7px)' : 'clamp(4px,1.5vw,10px)'};align-items:center;justify-content:center;margin-top:${isMobile ? '0px' : '2px'};`);
-  hud.upgradeBtn = el('button', `padding:clamp(6px,2vw,10px) clamp(8px,3vw,18px);border-radius:12px;background:linear-gradient(160deg,#7c3aed,#4c1d95);border:2px solid #c084fc;color:#f3e8ff;font-size:clamp(11px,3vw,16px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:none;${font}`, 'UPGRADE');
+  const upRow = el('div', `display:flex;flex-wrap:wrap;align-items:center;justify-content:center;`);
+  hud.upgradeBtn = el('button', `padding:clamp(6px,2*var(--u),10px) clamp(8px,3*var(--u),18px);border-radius:12px;background:linear-gradient(160deg,#7c3aed,#4c1d95);border:2px solid #c084fc;color:#f3e8ff;font-size:clamp(11px,3*var(--u),16px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:none;${font}`, 'UPGRADE');
   hud.upgradeBtn.onclick = () => { if (sellTarget && sellTarget.upgrade()) showInfo(sellTarget.def, sellTarget); };
-  hud.overchargeBtn = el('button', `padding:clamp(6px,2vw,10px) clamp(7px,2.5vw,16px);border-radius:12px;background:linear-gradient(160deg,#0284c7,#0c4a6e);border:2px solid #7dd3fc;color:#e0f2fe;font-size:clamp(10px,2.8vw,15px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:none;${font}`, 'OVERCHARGE');
+  hud.overchargeBtn = el('button', `padding:clamp(6px,2*var(--u),10px) clamp(7px,2.5*var(--u),16px);border-radius:12px;background:linear-gradient(160deg,#0284c7,#0c4a6e);border:2px solid #7dd3fc;color:#e0f2fe;font-size:clamp(10px,2.8*var(--u),15px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:none;${font}`, 'OVERCHARGE');
   hud.overchargeBtn.style.setProperty('--buffGlow', 'rgba(125,211,252,.9)');
   hud.overchargeBtn.onclick = () => {
     if (!sellTarget || sellTarget.overcharge) return;
@@ -1932,7 +1958,7 @@ html, body { -webkit-user-select: none; -moz-user-select: none; user-select: non
     floatCoins({ x: gx(sellTarget.c), y: tileTop + 1, z: gz(sellTarget.r) }, -cost);
     sfx.place(); updateHUD(); showInfo(sellTarget.def, sellTarget);
   };
-  hud.powerShotBtn = el('button', `padding:clamp(6px,2vw,10px) clamp(7px,2.5vw,16px);border-radius:12px;background:linear-gradient(160deg,#dc2626,#7f1d1d);border:2px solid #fca5a5;color:#fee2e2;font-size:clamp(10px,2.8vw,15px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:none;${font}`, 'POWER SHOT');
+  hud.powerShotBtn = el('button', `padding:clamp(6px,2*var(--u),10px) clamp(7px,2.5*var(--u),16px);border-radius:12px;background:linear-gradient(160deg,#dc2626,#7f1d1d);border:2px solid #fca5a5;color:#fee2e2;font-size:clamp(10px,2.8*var(--u),15px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:none;${font}`, 'POWER SHOT');
   hud.powerShotBtn.style.setProperty('--buffGlow', 'rgba(252,165,165,.9)');
   hud.powerShotBtn.onclick = () => {
     if (!sellTarget || sellTarget.powerShot) return;
@@ -1943,15 +1969,37 @@ html, body { -webkit-user-select: none; -moz-user-select: none; user-select: non
     sfx.place(); updateHUD(); showInfo(sellTarget.def, sellTarget);
   };
   upRow.append(hud.upgradeBtn, hud.overchargeBtn, hud.powerShotBtn);
-  const branchRow = el('div', `display:flex;flex-wrap:wrap;gap:${isMobile ? 'clamp(3px,1vw,7px)' : 'clamp(4px,1.5vw,10px)'};align-items:stretch;justify-content:center;margin-top:${isMobile ? '0px' : '2px'};`);
-  hud.branchABtn = el('button', `padding:clamp(5px,1.5vw,9px) clamp(6px,2vw,12px);border-radius:12px;background:linear-gradient(160deg,#7c3aed,#4c1d95);border:2px solid #c084fc;color:#f3e8ff;font-size:clamp(9px,2.5vw,12px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:none;max-width:min(150px,42vw);line-height:1.3;${font}`, '');
+  const branchRow = el('div', `display:flex;flex-wrap:wrap;align-items:stretch;justify-content:center;`);
+  hud.branchABtn = el('button', `padding:clamp(5px,1.5*var(--u),9px) clamp(6px,2*var(--u),12px);border-radius:12px;background:linear-gradient(160deg,#7c3aed,#4c1d95);border:2px solid #c084fc;color:#f3e8ff;font-size:clamp(9px,2.5*var(--u),12px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:none;max-width:min(150px,42vw);line-height:1.3;${font}`, '');
   hud.branchABtn.onclick = () => { if (sellTarget && sellTarget.upgrade('a')) showInfo(sellTarget.def, sellTarget); };
-  hud.branchBBtn = el('button', `padding:clamp(5px,1.5vw,9px) clamp(6px,2vw,12px);border-radius:12px;background:linear-gradient(160deg,#7c3aed,#4c1d95);border:2px solid #c084fc;color:#f3e8ff;font-size:clamp(9px,2.5vw,12px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:none;max-width:min(150px,42vw);line-height:1.3;${font}`, '');
+  hud.branchBBtn = el('button', `padding:clamp(5px,1.5*var(--u),9px) clamp(6px,2*var(--u),12px);border-radius:12px;background:linear-gradient(160deg,#7c3aed,#4c1d95);border:2px solid #c084fc;color:#f3e8ff;font-size:clamp(9px,2.5*var(--u),12px);font-weight:900;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.35);display:none;max-width:min(150px,42vw);line-height:1.3;${font}`, '');
   hud.branchBBtn.onclick = () => { if (sellTarget && sellTarget.upgrade('b')) showInfo(sellTarget.def, sellTarget); };
   branchRow.append(hud.branchABtn, hud.branchBBtn);
   hud.info.append(hud.closeBtn, hud.infoName, hud.infoAccent, hud.infoStats, row, upRow, branchRow);
-  if (isMobile) { document.body.appendChild(hud.info); topWrap.appendChild(hud.hint); }
-  else { sidePanel.appendChild(hud.info); document.body.appendChild(sidePanel); }
+  document.body.appendChild(sidePanel);
+
+  // everything that differs between the compact and the full layout, re-applied when the frame crosses the limit
+  const layoutHUD = () => {
+    isMobile = compactQuery.matches;
+    const m = isMobile;
+    topWrap.style.maxWidth = m ? '92vw' : '60vw';
+    Object.assign(hud.hint.style, m
+      ? { padding: 'clamp(4px,1.2*var(--u),7px) clamp(4px,1.5*var(--u),8px)', borderRadius: '8px', background: 'rgba(20,30,50,.8)', border: 'none', color: '#dbeafe', fontSize: 'clamp(11px,2.4*var(--u),12px)', fontWeight: '700' }
+      : { padding: 'clamp(8px,2.5*var(--u),12px) clamp(12px,4*var(--u),26px)', borderRadius: '14px', background: 'rgba(20,30,50,.94)', border: 'clamp(2px,.6*var(--u),3px) solid #60a5fa', color: '#dbeafe', fontSize: 'clamp(13px,3.8*var(--u),20px)', fontWeight: '900' });
+    const open = hud.info.style.opacity === '1';
+    Object.assign(hud.info.style, m
+      ? { position: 'fixed', top: '56px', right: '8px', zIndex: '12', maxWidth: 'max(46vw,260px)', minWidth: 'min(260px,80vw)', gap: 'clamp(3px,1*var(--u),5px)', padding: 'clamp(6px,2*var(--u),10px) clamp(3px,1*var(--u),6px)', display: open ? 'flex' : 'none' }
+      : { position: 'relative', top: '', right: '', zIndex: '', maxWidth: '', minWidth: 'min(320px,86vw)', gap: 'clamp(6px,1.8*var(--u),10px)', padding: 'clamp(12px,3.5*var(--u),20px) clamp(14px,5*var(--u),34px)', display: 'flex' });
+    hud.infoName.style.fontSize = m ? 'clamp(14px,4*var(--u),20px)' : 'clamp(17px,5*var(--u),27px)';
+    for (const r of [row, upRow, branchRow]) r.style.gap = m ? 'clamp(3px,1*var(--u),7px)' : 'clamp(4px,1.5*var(--u),10px)';
+    row.style.marginTop = m ? '1px' : '4px';
+    upRow.style.marginTop = branchRow.style.marginTop = m ? '0px' : '2px';
+    if (m) { document.body.appendChild(hud.info); topWrap.appendChild(hud.hint); }
+    else sidePanel.append(hud.hint, hud.info);
+    updateHint();
+  };
+  layoutHUD();
+  compactQuery.addEventListener('change', layoutHUD);
 
   window.addEventListener('keydown', e => { if (e.key === 'Escape') { selectType(null); hideInfo(); } });
 }
@@ -2131,8 +2179,8 @@ function showInfo(def, tower) {
   hud.infoAccent.style.background = `linear-gradient(90deg, transparent, ${hex}, transparent)`;
   hud.info.style.borderColor = hex;
   hud.info.style.boxShadow = `0 16px 44px rgba(0,0,0,.55), 0 0 30px ${hex}4d`;
-  const chip = (icon, label) => `<span style="display:inline-flex;align-items:center;gap:clamp(3px,1vw,6px);padding:clamp(4px,1.2vw,7px) clamp(6px,2vw,13px);border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);white-space:nowrap;">${icon} ${label}</span>`;
-  const buffChip = (icon, label, glow) => `<span class="buff-chip" style="display:inline-flex;align-items:center;gap:clamp(3px,1vw,6px);padding:clamp(4px,1.2vw,7px) clamp(6px,2vw,13px);border-radius:10px;background:${glow}26;border:1px solid ${glow};color:#fff;white-space:nowrap;">${icon} ${label}</span>`;
+  const chip = (icon, label) => `<span style="display:inline-flex;align-items:center;gap:clamp(3px,1*var(--u),6px);padding:clamp(4px,1.2*var(--u),7px) clamp(6px,2*var(--u),13px);border-radius:10px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);white-space:nowrap;">${icon} ${label}</span>`;
+  const buffChip = (icon, label, glow) => `<span class="buff-chip" style="display:inline-flex;align-items:center;gap:clamp(3px,1*var(--u),6px);padding:clamp(4px,1.2*var(--u),7px) clamp(6px,2*var(--u),13px);border-radius:10px;background:${glow}26;border:1px solid ${glow};color:#fff;white-space:nowrap;">${icon} ${label}</span>`;
   const chips = [];
   if (def.damage) chips.push(chip('⚔', tower ? Math.round(tower.effDamage()) : def.damage));
   const slowVal = tower ? tower.effSlow() : def.slow;
@@ -2286,11 +2334,11 @@ function endGame(win) {
   if (win) {
     const frac = state.hp / BASE_HP;
     const stars = frac >= 0.7 ? 3 : frac >= 0.35 ? 2 : 1;
-    const glyphs = [1, 2, 3].map(i => `<span style="font-size:clamp(28px,9vw,44px);color:${i <= stars ? '#fcd34d' : 'rgba(255,255,255,.25)'};text-shadow:${i <= stars ? '0 0 16px #fcd34d99' : 'none'};">★</span>`).join('');
-    starsHtml = `<div style="margin-top:10px;">${glyphs}</div><div style="margin-top:6px;font-size:clamp(12px,3.5vw,16px);font-weight:700;color:#cdd5df;">HP remaining: ${Math.round(frac * 100)}%</div>`;
+    const glyphs = [1, 2, 3].map(i => `<span style="font-size:clamp(28px,9*var(--u),44px);color:${i <= stars ? '#fcd34d' : 'rgba(255,255,255,.25)'};text-shadow:${i <= stars ? '0 0 16px #fcd34d99' : 'none'};">★</span>`).join('');
+    starsHtml = `<div style="margin-top:10px;">${glyphs}</div><div style="margin-top:6px;font-size:clamp(12px,3.5*var(--u),16px);font-weight:700;color:#cdd5df;">HP remaining: ${Math.round(frac * 100)}%</div>`;
   }
-  o.innerHTML = `<div style="font-size:clamp(34px,11vw,64px);font-weight:900;letter-spacing:1px;color:${titleColor};text-shadow:0 0 30px ${titleColor}88, 0 4px 10px rgba(0,0,0,.6);">${win ? 'VICTORY!' : 'DEFEATED'}</div>${starsHtml}<div style="margin-top:14px;max-width:min(80vw,420px);font-size:clamp(13px,3.5vw,17px);font-weight:600;font-style:italic;color:#e5e9f0;">"${quote}"</div>`;
-  const btn = el('button', `margin-top:20px;padding:clamp(10px,3vw,14px) clamp(20px,6vw,30px);border-radius:12px;background:#166534;border:2px solid #4ade80;color:#fff;font-size:clamp(14px,4.5vw,20px);font-weight:900;cursor:pointer;`, 'PLAY AGAIN');
+  o.innerHTML = `<div style="font-size:clamp(34px,11*var(--u),64px);font-weight:900;letter-spacing:1px;color:${titleColor};text-shadow:0 0 30px ${titleColor}88, 0 4px 10px rgba(0,0,0,.6);">${win ? 'VICTORY!' : 'DEFEATED'}</div>${starsHtml}<div style="margin-top:14px;max-width:min(80vw,420px);font-size:clamp(13px,3.5*var(--u),17px);font-weight:600;font-style:italic;color:#e5e9f0;">"${quote}"</div>`;
+  const btn = el('button', `margin-top:20px;padding:clamp(10px,3*var(--u),14px) clamp(20px,6*var(--u),30px);border-radius:12px;background:#166534;border:2px solid #4ade80;color:#fff;font-size:clamp(14px,4.5*var(--u),20px);font-weight:900;cursor:pointer;`, 'PLAY AGAIN');
   btn.onclick = () => location.reload();
   o.appendChild(btn); document.body.appendChild(o);
 }
